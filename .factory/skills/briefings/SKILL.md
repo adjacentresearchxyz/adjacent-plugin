@@ -28,10 +28,10 @@ All prices reported as `current`, `open`, `close`, `moving`, or
 Anywhere the model would say `bid` or `ask`, use `mid` instead, unless
 deliberately reporting a spread.
 
-## Tracking = mid vs mid in %
+## Tracking error
 
-- tracking_error = mid_based_portfolio_return - mid_based_index_return
-- reported as `%` (e.g. `-0.42%`), never `pp`
+- tracking error is the replication level minus the published level, in `%`
+- reported as `%`, for example `tracking error +0.0400%`, never `pp`
 - rebuild the `tracking-index` script output only for new rebalances
   (do not recompute without a fresh plan)
 
