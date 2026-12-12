@@ -66,13 +66,23 @@ def test_public_route_builds_a_yes_buy_intent():
     assert results["reason"] is None
     assert len(results["orders"]) == 1
     order = results["orders"][0]
+    assert results["rejected"] == []
     assert order == {
-        "type": "EVENTCONTRACT",
-        "symbol": "KALSHI.KXU3-26DEC-T3.9.Y",
-        "action": "buy",
-        "quantity": 3,
+        "tool": "buy_event_contract",
+        "contract_symbol": "KALSHI.KXU3-26DEC-T3.9.Y",
+        "quantity": "3",
         "limit_price": "0.72",
     }
+
+
+def test_empty_public_plan_is_closed():
+    module = load_script("fcm.py")
+    results, missing = module.route("public", {"buys": [], "sells": []})
+    assert missing == []
+    assert results["status"] == "closed"
+    assert results["orders"] == []
+    assert results["rejected"] == []
+    assert results["reason"] == "no buy to route"
 
 
 def test_closed_fcms_return_no_orders():
@@ -99,7 +109,7 @@ def test_unknown_fcm_exits_like_an_unknown_exchange():
     assert "hood" in message and "ibkr" in message and "public" in message
 
 
-def test_sell_no_clamps_the_limit():
+def test_public_sell_is_not_a_buy_tool_call():
     module = load_script("fcm.py")
     plan = {
         "sells": [
@@ -107,17 +117,47 @@ def test_sell_no_clamps_the_limit():
                 "market_id": "kalshi:KXU3-26DEC-T3.9",
                 "side": "no",
                 "size": 1,
-                "mid": 1.4,
+                "mid": 0.29,
             }
         ],
         "buys": [],
     }
     results, _missing = module.route("public", plan)
-    order = results["orders"][0]
-    assert order["symbol"] == "KALSHI.KXU3-26DEC-T3.9.N"
-    assert order["action"] == "sell"
-    assert order["quantity"] == 1
-    assert order["limit_price"] == "0.99"
+    assert results["status"] == "closed"
+    assert results["orders"] == []
+    assert results["rejected"][0]["reason"] == (
+        "the Public MCP buys event contracts and does not sell them"
+    )
+
+
+def test_yes_side_and_percent_quote_and_zero_size():
+    module = load_script("fcm.py")
+    plan = {
+        "buys": [
+            {"market_id": "kalshi:KXU3-26DEC-T3.9", "side": "YES", "size": 3, "mid": 73},
+            {"market_id": "kalshi:KXU3-26DEC-T4.0", "side": "no", "size": 0.4, "mid": 0.285},
+            {"market_id": "presr_kalshi", "side": "yes", "size": 1, "mid": 0.5},
+            {"market_id": "kalshi:KXU3-26DEC-T3.9", "side": "yes", "size": 0, "mid": 0.72},
+        ],
+        "sells": [],
+    }
+    results, _missing = module.route("public", plan)
+    assert results["status"] == "ready"
+    assert results["orders"] == [
+        {
+            "tool": "buy_event_contract",
+            "contract_symbol": "KALSHI.KXU3-26DEC-T3.9.Y",
+            "quantity": "3",
+            "limit_price": "0.73",
+        },
+        {
+            "tool": "buy_event_contract",
+            "contract_symbol": "KALSHI.KXU3-26DEC-T4.0.N",
+            "quantity": "0.40",
+            "limit_price": "0.29",
+        },
+    ]
+    assert len(results["rejected"]) == 2
 
 
 def test_cli_public_dry_run_prints_the_symbol(tmp_path):
@@ -129,7 +169,8 @@ def test_cli_public_dry_run_prints_the_symbol(tmp_path):
     payload = json.loads(result.stdout)
     assert payload["status"] == "ready"
     assert payload["orders"][0]["limit_price"] == "0.72"
-    assert payload["orders"][0]["quantity"] == 3
+    assert payload["orders"][0]["quantity"] == "3"
+    assert payload["orders"][0]["contract_symbol"] == "KALSHI.KXU3-26DEC-T3.9.Y"
 
 
 def test_cli_public_json_prints_routed_results(tmp_path):
@@ -138,7 +179,7 @@ def test_cli_public_json_prints_routed_results(tmp_path):
     result = _run("--index", "msry", "--plan", str(plan), "--fcm", "public", "--json")
     assert result.returncode == 0
     payload = json.loads(result.stdout)
-    assert payload["orders"][0]["symbol"] == "KALSHI.KXU3-26DEC-T3.9.Y"
+    assert payload["orders"][0]["contract_symbol"] == "KALSHI.KXU3-26DEC-T3.9.Y"
     assert "placed" not in result.stdout.lower()
 
 
