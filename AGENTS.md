@@ -29,13 +29,24 @@ Default to `adjacent-markets-dev` for broadcasting and experimentation.
 Promote to `adjacent-markets` when the workflow publishes or is being demoed
 to a paying user.
 
-## Exchange specifics (today: Kalshi)
+## Listing exchange and FCMs
 
-The direct-index rebalance targets a single exchange flagged by `--exchange`.
-Each adapter has its own auth and endpoints; they are exposed through a
-small dispatcher in `scripts/rebalance-index.py`. Today only Kalshi is
-implemented; the dispatcher is shaped so additional exchanges plug in
-without touching the surrounding workflow.
+Kalshi is the listing exchange. `scripts/rebalance-index.py` posts to
+Kalshi only when `--fcm` is unset. Public, IBKR, and Robinhood are FCMs.
+The names are `public`, `ibkr`, and `hood`. Pass one with `--fcm`. Do not
+add those names to `EXCHANGES`.
+
+Only Public's MCP places event contracts. The server is
+`https://mcp.public.com/mcp`. A real `--fcm public` run prints the intents
+and exits 2. The agent sends those intents after the user accepts. This
+process does not send them. IBKR and Robinhood are closed. The reason is
+`event contracts are not on this MCP`.
+
+A plan leg keeps the listing id, for example `kalshi:KXU3-26DEC-T3.9`.
+`scripts/index_book.py` reads the book. Constituent rows that carry a
+`market_id` are the book. Otherwise the book is `implied_sleeves`. MSRY
+is read from `implied_sleeves`. `constituents.data` being empty is not an
+empty book.
 
 Kalshi specifics:
 
