@@ -19,7 +19,9 @@ argument-hint: "--index <slug> [--exchange kalshi] [--fcm public|ibkr|hood] [--d
 Run the direct-index rebalance for any Adjacent index. Load
 `adjacent-direct-index` first. Load `kalshi-direct-indexing` and
 `kalshi-api` when posting to Kalshi. Load `public-fcm` when `--fcm`
-is set.
+is set. Load `kalshi-mcp` for Kalshi's hosted connector. That connector
+does not place orders. This command still posts to Kalshi through the
+RSA adapter when `--fcm` is unset.
 
 ## Arguments
 

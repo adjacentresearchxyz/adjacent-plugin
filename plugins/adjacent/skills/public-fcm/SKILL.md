@@ -10,6 +10,7 @@ allowed-tools:
 # Public FCM
 
 Kalshi is the listing exchange. Public, IBKR, and Robinhood are FCMs.
+Kalshi's hosted MCP is a different connector. Load `kalshi-mcp` for it.
 
 If the Public MCP at `https://mcp.public.com/mcp` is not connected, stop and ask the user to add it.
 
