@@ -3,7 +3,7 @@
 
 Two responsibilities, per AGENTS.md:
 
-1. Block Bash commands that would print any Adjacent/Kalshi/Datawrapper/Dune
+1. Block Bash commands that would print any Adjacent/Kalshi/Datawrapper/Dune/Public
    secret to stdout (e.g. `echo $KALSHI_API_KEY`, `cat ~/.kalshi/kalshi_rsa.key`,
    `curl -H "Authorization: Bearer $DATAWRAPPER_API_KEY" ... | head`).
 
@@ -28,6 +28,8 @@ BLOCKED_ENV = (
     "KALSHI_RSA_KEY_PATH",
     "DATAWRAPPER_API_KEY",
     "MCP_DUNE_API_KEY",
+    "PUBLIC_COM_SECRET",
+    "PUBLIC_COM_ACCOUNT_ID",
 )
 ENV_NAME = "(" + "|".join(BLOCKED_ENV) + ")"
 

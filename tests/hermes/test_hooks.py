@@ -52,6 +52,11 @@ def test_ascii_range_with_percent_allowed():
     assert d["hookSpecificOutput"]["permissionDecision"] == "allow"
 
 
+def test_secret_redactor_blocks_public_secret_print():
+    d = H.pre_tool_call(_payload("Bash", command="echo $PUBLIC_COM_SECRET"))
+    assert d["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
 def test_secret_redactor_blocks_raw_secret_in_write():
     d = H.pre_tool_call(
         _payload("Write", content="key = 'sk_live_12345678901234567890'")

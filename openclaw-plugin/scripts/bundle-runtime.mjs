@@ -34,6 +34,21 @@ const SOURCES = [
 // host package or it trips the foreign-platform-name guard.
 const SKIP = new Set(["__pycache__", ".DS_Store", "validate-plugin-packages.py", "tools.json"]);
 
+// data/positions holds account holdings. Ship the placeholder only.
+const POSITIONS_KEEP = new Set(["example-index.json", ".gitkeep"]);
+
+function includeSource(src) {
+  const name = src.split("/").pop() ?? "";
+  if (SKIP.has(name)) return false;
+  const parts = src.split("/");
+  const at = parts.lastIndexOf("positions");
+  if (at !== -1 && at < parts.length - 1) {
+    const depth = parts.length - at - 1;
+    if (depth !== 1 || !POSITIONS_KEEP.has(parts[at + 1])) return false;
+  }
+  return true;
+}
+
 function main() {
   rmSync(RUNTIME_DIR, { recursive: true, force: true });
   mkdirSync(RUNTIME_DIR, { recursive: true });
@@ -44,7 +59,7 @@ function main() {
     }
     cpSync(from, to, {
       recursive: true,
-      filter: (src) => !SKIP.has(src.split("/").pop() ?? ""),
+      filter: includeSource,
     });
   }
 

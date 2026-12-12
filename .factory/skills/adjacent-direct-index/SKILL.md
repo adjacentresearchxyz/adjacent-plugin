@@ -57,7 +57,7 @@ returns bid, ask, and mid and must be labeled with `venue` and
   `mcp__adjacent_markets_dev__list(type=index)` (and `find`,
   `get`, `price`) at runtime; nothing is cached as a fixture.
 - `<data-dir>/positions/<index>.json`: live state per index
-  (production by `scripts/portfolio-snapshot.py`).
+  (production by `scripts/sync-public-positions.py`).
 - `<data-dir>/tracking/<index>.json`: per-row tracking table
   (production by `scripts/tracking-index.py`).
 

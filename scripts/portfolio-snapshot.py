@@ -31,7 +31,7 @@ def load_all() -> dict[str, dict]:
     if not root.exists():
         return out
     for p in sorted(root.glob("*.json")):
-        if p.stem.endswith(".series"):
+        if p.stem.endswith(".series") or p.name.endswith(".public-portfolio.json"):
             continue
         try:
             doc = json.loads(p.read_text(encoding="utf-8"))
