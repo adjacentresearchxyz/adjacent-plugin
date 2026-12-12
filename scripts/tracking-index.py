@@ -7,11 +7,10 @@ Each row reports position size, mid, cost basis, current notional,
 queued fill deviation.
 
 Scope: this is the per-position leg of the tracking report, not the
-tracking error itself. Tracking error is
-(mid_portfolio_return - mid_index_return) in %, which needs an index
-reference series; position documents carry no index series, so it is
-computed downstream from these rows plus a chart series (see
-scripts/chart-index.py). Do not read `pnl_pct_mid` as tracking error.
+tracking error itself. `pnl_pct_mid` is the per-leg return versus cost
+basis and is not tracking error. Tracking error is the index-level
+difference in `scripts/tracking-error.py`, and only when both level
+series exist.
 """
 
 from __future__ import annotations

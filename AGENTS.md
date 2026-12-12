@@ -139,7 +139,12 @@ share one `market_id`, the written position omits `sleeve`, `role`,
 That field is not tracking error. `scripts/chart-index.py` rebases two
 series to 100 at the timestamp in `data/positions/<slug>.last_fill_ts`.
 It emits CSV columns `ts`, `index`, and `portfolio`, and it does not
-subtract the series. No script computes tracking error yet.
+subtract the series. Tracking error is the replication level minus the
+published level, in `%`. `scripts/tracking-error.py` copies a raw index
+price series to `data/positions/<slug>.index.level.series.json`. It
+subtracts the replication series in
+`data/positions/<slug>.portfolio.level.series.json` only when that file
+exists.
 
 ## Direct index rebalance cron
 

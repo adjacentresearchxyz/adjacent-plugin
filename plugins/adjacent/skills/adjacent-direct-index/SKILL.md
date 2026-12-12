@@ -25,8 +25,14 @@ plug in without rewriting this skill.
 
 ## Convention
 
-Tracking uses mid-quote pricing end-to-end. Tracking_error =
-`(mid_portfolio_return - mid_index_return)` expressed in `%`.
+Per-leg P&L uses the mid quote when a mid exists. Tracking error is the
+replication level minus the published level, in `%`.
+Call `price` with `type=index`, `id` equal to the slug, and `raw: true`.
+Then run `scripts/tracking-error.py --index <slug> --ingest-published <path>`.
+Do not pass `raw: false`. Do not call `price` on a contract or a rate
+for this ingest. Ingest exits 0 when no portfolio level series exists.
+Diff is a separate run. It exits 2 until that series exists. Do not
+write that series.
 
 ## Live pricing fallback
 
@@ -101,16 +107,12 @@ Weekdays 16:00 ET.
    `target_weight * NAV` notional.
 8. Settle-fill reconcile vs pending; emit tracking table to JSON.
 
-## Tracking components (report every rebalance)
+## Tracking error
 
-| Component | Definition |
-| --- | --- |
-| drift | weight change since last rebalance |
-| selection | alpha of chosen constituents |
-| fee_impact | realized fees / spend |
-| fill_queue | slippage mid-vs-fill weighted |
-
-Sum them. Each in `%`.
+Tracking error is the replication level minus the published level, in
+`%`. Drift, selection, fee impact, and the fill-queue penalty do not
+sum to that number. `pnl_pct_mid` is the per-leg return versus cost
+basis and is not tracking error.
 
 ## Sizing
 

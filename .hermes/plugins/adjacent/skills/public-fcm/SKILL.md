@@ -47,3 +47,14 @@ Run this only after the user asks to sync one slug. `get_portfolio` runs in that
 6. Do not call `buy_event_contract`. Do not call `scripts/rebalance-index.py`. Do not flip `_placeholders`. There is no sell on this path.
 
 `side_match` false records that the holding side is not the book leg's side. It is not a sell.
+
+## Tracking error
+
+1. Call Adjacent `price` with `type=index`, `id` equal to the slug, and `raw: true`.
+2. Do not call `price` on a contract or a rate for this ingest. Do not pass `raw: false`.
+3. Run `scripts/tracking-error.py --index <slug> --ingest-published <path>`.
+4. Ingest exits 0 when no portfolio level file exists. That is success.
+5. Ingest writes `data/positions/<slug>.index.level.series.json` and prints no tracking-error line.
+6. Run diff with `scripts/tracking-error.py --index <slug>` and no `--ingest-published`.
+7. Diff exits 2 until `data/positions/<slug>.portfolio.level.series.json` exists.
+8. Do not write that replication file. Do not build it from positions, notionals, or `pnl_pct_mid`.
