@@ -512,9 +512,13 @@ def main(argv: list[str] | None = None) -> int:
         print("bad index slug", file=sys.stderr)
         return 1
     positions = data_dir() / "positions"
-    expected = (positions / f"{args.index}.public-portfolio.json").resolve()
-    given = Path(args.portfolio).expanduser().resolve()
-    if given != expected:
+    expected = positions / f"{args.index}.public-portfolio.json"
+    given = Path(args.portfolio).expanduser()
+    if not given.is_absolute():
+        given = Path.cwd() / given
+    # A symlink at the payload name resolves to another file. Refuse it
+    # before open, and unlink only the positions path.
+    if given.is_symlink() or expected.is_symlink() or given.resolve() != expected.resolve():
         print("portfolio payload path is not the positions payload file", file=sys.stderr)
         return 1
     out = (positions / f"{args.index}.json").resolve()
@@ -531,7 +535,7 @@ def main(argv: list[str] | None = None) -> int:
     unlink_failed = False
     try:
         try:
-            raw = given.read_bytes()
+            raw = expected.read_bytes()
         except OSError:
             code, err, stdout = 1, "failed to read portfolio payload", ""
         else:
@@ -543,7 +547,7 @@ def main(argv: list[str] | None = None) -> int:
                 code, err, stdout = 1, "sync failed", ""
     finally:
         if opened:
-            unlink_failed = not _unlink_payload(given)
+            unlink_failed = not _unlink_payload(expected)
     if unlink_failed:
         print("failed to delete portfolio payload", file=sys.stderr)
         return 1

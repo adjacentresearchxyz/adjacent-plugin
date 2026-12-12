@@ -297,6 +297,52 @@ def test_slug_traversal_is_refused(tmp_path: Path) -> None:
     assert not (tmp_path / "positions" / "secret.json").exists()
 
 
+def test_symlink_payload_is_refused_and_the_outside_file_stays(tmp_path: Path) -> None:
+    outside = tmp_path / "outside.json"
+    body = '{"accountId":"ACCT-LEAK","positions":[]}'
+    outside.write_text(body, encoding="utf-8")
+    link = _allowed(tmp_path, "msry")
+    link.symlink_to(outside)
+    detail = _constituent("kalshi:ONE")
+    for portfolio in (outside, link):
+        proc = _run(tmp_path, "msry", portfolio, detail)
+        assert proc.returncode == 1
+        assert proc.stderr == "portfolio payload path is not the positions payload file\n"
+        assert outside.read_text(encoding="utf-8") == body
+        assert link.is_symlink()
+        assert not (tmp_path / "positions" / "msry.json").exists()
+
+
+def test_snapshot_skips_the_public_portfolio_payload(tmp_path: Path) -> None:
+    positions = tmp_path / "positions"
+    positions.mkdir()
+    (positions / "msry.json").write_text(
+        json.dumps({"index": "msry", "positions": [{"market_id": "kalshi:ONE", "size": 1}]}),
+        encoding="utf-8",
+    )
+    (positions / "msry.public-portfolio.json").write_text(
+        json.dumps({"accountId": "ACCT-LEAK", "buyingPower": "50", "positions": []}),
+        encoding="utf-8",
+    )
+    (positions / "msry.index.level.series.json").write_text(
+        json.dumps({"unit": "index_level"}),
+        encoding="utf-8",
+    )
+    env = os.environ.copy()
+    env["ADJACENT_DATA_DIR"] = str(tmp_path)
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "portfolio-snapshot.py"), "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+    assert proc.returncode == 0
+    assert "ACCT-LEAK" not in proc.stdout
+    assert "msry.public-portfolio" not in proc.stdout
+    assert "kalshi:ONE" in proc.stdout
+
+
 def test_portfolio_path_outside_positions_is_refused_and_kept(tmp_path: Path) -> None:
     outside = tmp_path / "public-portfolio.json"
     outside.write_text('{"positions":[]}', encoding="utf-8")
