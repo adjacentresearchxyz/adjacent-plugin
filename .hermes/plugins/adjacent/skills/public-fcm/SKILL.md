@@ -1,6 +1,6 @@
 ---
 name: public-fcm
-description: Use when routing a Kalshi-listed contract through Public, IBKR, or Robinhood.
+description: Use when routing a Kalshi-listed contract through Public, IBKR, or Robinhood, or when syncing Public event contracts into a position file.
 version: 1.0.0
 category: software-development
 allowed-tools:
@@ -34,3 +34,16 @@ If `index_book` returns `book` `incomplete`, stop. A truncated constituent page 
 Do not call Kalshi's order API for an FCM route.
 
 IBKR and Robinhood stay closed. The reason is `event contracts are not on this MCP`.
+
+## Sync positions
+
+Run this only after the user asks to sync one slug. `get_portfolio` runs in that user's Public session. Do not schedule it.
+
+1. If `https://mcp.public.com/mcp` is not connected, stop and ask the user to add it. Do not put a secret in the plugin.
+2. Call `get_portfolio` once. Omit `account_id` unless the user names an account. If the user names an account, pass that `account_id` and no other. Tell the user the `accountType` before writing the file, for example `BROKERAGE`. Do not print `accountId`.
+3. Write the tool JSON only to `data/positions/<slug>.public-portfolio.json` under `data_dir()`. Honor `ADJACENT_DATA_DIR`. Do not write `data/public-portfolio.json` or any path outside `data/positions/`. The script refuses any other portfolio path and does not delete it. After the script opens the allowed file, it deletes that file on every return, including exit 1. It deletes no other file. If the process dies before that return, delete that same path and no other file.
+4. Call Adjacent `get` for the index. If the detail has `implied_sleeves` and no constituent `market_id`, call `get` for every `lower_rate_id` and every `upper_rate_id`, and build the rates object from `sources`. Do not run the script with three of four ids. Do not read the trading catalog as the book.
+5. Run `scripts/sync-public-positions.py` with `--index`, `--portfolio`, `--detail`, and `--rates` when the book uses sleeves. If the exit is 2, show the stderr line and stop. Do not fill a partial sleeve book by hand. A partial book does not write, so do not treat `ignored_off_book` as a result.
+6. Do not call `buy_event_contract`. Do not call `scripts/rebalance-index.py`. Do not flip `_placeholders`. There is no sell on this path.
+
+`side_match` false records that the holding side is not the book leg's side. It is not a sell.

@@ -460,6 +460,14 @@ class TestBundling(unittest.TestCase):
             with self.subTest(directory=name):
                 self.assertIn('"%s"' % name, text)
 
+    def test_bundler_allowlists_position_placeholders(self):
+        """Live position files must not ship in the npm tarball."""
+        text = _read("scripts/bundle-runtime.mjs")
+        self.assertIn("POSITIONS_KEEP", text)
+        self.assertIn('lastIndexOf("positions")', text)
+        self.assertIn("example-index.json", text)
+        self.assertIn(".gitkeep", text)
+
     def test_bundler_excludes_the_repo_validator(self):
         """The package validator is repo tooling, not runtime."""
         text = _read("scripts/bundle-runtime.mjs")

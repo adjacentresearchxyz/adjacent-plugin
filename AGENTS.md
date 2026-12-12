@@ -110,21 +110,30 @@ Each entry in `positions` carries:
 | Field | Meaning |
 | --- | --- |
 | `market_id` | `platform:raw` form; matches Adjacent MCP id |
-| `size` | integer contract count, signed |
+| `size` | signed contract count, a JSON integer when whole, otherwise a decimal such as `0.4` |
 | `side` | `yes` or `no` |
-| `notional` | abs cash notional at current mid |
+| `notional` | abs cash notional at a mid greater than 0 and at most 1, omitted until that mid exists |
 | `mid` | current mid-quote price, `0.0`-`1.0` |
 | `mid_open` | mid quote at fill time (for `move_1d`) |
 | `cost_basis` | average fill price for P&L |
 | `current_weight` | `notional / total_portfolio_NAV` |
 | `index` | slug of the index this position belongs to |
 | `exchange` | which adapter owns this position - `kalshi` today |
+| `fcm` | holder of the contracts, `public` when `scripts/sync-public-positions.py` wrote the file, not an exchange name |
+| `sleeve`, `role`, `rate_id`, `weight` | copied from the one book leg with this `market_id`, omitted when several legs share that id |
 | `fees` | realized fees for this position, dollars |
 | `fill_queue_pct` | absolute mid-vs-fill deviation, in `%` |
 | `as_of` | ISO timestamp of the latest fill |
 
 `scripts/portfolio-snapshot.py` reads `data/positions/<slug>.json`. It
 neither calls an exchange nor writes the file.
+`scripts/sync-public-positions.py` writes that file from a local Public
+`get_portfolio` payload and `index_book`. It sets `fcm` to `public` and
+`exchange` to `kalshi`. It omits `notional` until a mid greater
+than 0 and at most 1 exists, so the snapshot reader prints exposure
+`$0.00` until then. That figure is not a NAV. When several book legs
+share one `market_id`, the written position omits `sleeve`, `role`,
+`rate_id`, and `weight`.
 `scripts/tracking-index.py` reads that file and writes `pnl_pct_mid` in
 `data/tracking/<slug>.json` as the per-leg return versus cost basis.
 That field is not tracking error. `scripts/chart-index.py` rebases two
