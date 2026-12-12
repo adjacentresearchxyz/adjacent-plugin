@@ -5,13 +5,12 @@ scaffolding anything via this Adjacent plugin repository.
 
 ## Pricing convention (the core rule)
 
-All tracking, P&L, return, and percentage math uses mid quotes. The Adjacent
-indices publish YES / NO ask + YES / NO bid; the `price` MCP tool returns
-either compact summaries or raw timeseries with `bid` / `ask` / `mid`.
-Modeling at ask or bid overstates or understates slippage and produces
-misleading tracking error.
+Per-leg P&L uses the mid quote when a mid exists. The Adjacent indices
+publish an ask and a bid for yes and for no. The `price` MCP tool returns
+compact summaries or raw timeseries with `bid`, `ask`, and `mid`. Using
+the ask or the bid instead of the mid overstates or understates slippage.
+Tracking error is the index-level difference, not mid-quote math.
 
-- Tracking report = `(mid_portfolio_return - mid_index_return)` in `%`.
 - Rebalance decisions fire on mid price moves, not on last-trade prints.
 - News correlation: align timestamps at the minute, compare mid deltas
   only.
@@ -39,12 +38,16 @@ add those names to `EXCHANGES`.
 Only Public's MCP places event contracts, and that tool only buys.
 The server is `https://mcp.public.com/mcp`. A ready order is the
 `buy_event_contract` arguments `contract_symbol`, `quantity`, and
-`limit_price`. A real `--fcm public` run prints those orders and exits 2.
-The agent calls the tool after the user accepts. This process does not
-send them. A sell, a missing side, a non-`kalshi:` id, or a quantity
-that rounds to 0 is `rejected`. A `mid` of 0 or below, or above 100,
-is `rejected`. A `mid` above 1 and at most 100 is a 0-100 quote. The
-limit is then clamped to 0.01-0.99.
+`limit_price`. A placing `--fcm public` run prints those arguments and
+exits 2 only when `catalog_check` passes and `status` is `ready`.
+Unless `_schema._placeholders.value` is false, that run raises
+`SystemExit` and prints no orders. `--dry-run` and `--json` print the
+route JSON and return 0 without `catalog_check`. The agent calls the
+tool after the user accepts. This process does not send them. A sell,
+a missing side, a non-`kalshi:` id, or a quantity that rounds to 0 is
+`rejected`. A `mid` of 0 or below, or above 100, is `rejected`. A `mid`
+above 1 and at most 100 is a 0-100 quote. The limit is then clamped to
+0.01-0.99.
 IBKR and Robinhood are closed. The reason is
 `event contracts are not on this MCP`. `index_book` returns `incomplete`
 when the constituent page is truncated. That page is not the book.
@@ -62,8 +65,6 @@ Kalshi specifics:
   id, `KALSHI_PASSPHRASE` is the human passphrase; neither is ever logged.
 - Account balance quirks: settlements debit / credit on `close`, not on
   `fill`. The rebalance script reconciles `settled` vs `pending`.
-- Tracking error components: drift, selection, fee impact, fill-queue
-  penalty.
 
 ## Skill discovery
 
@@ -104,8 +105,7 @@ holds:
 }
 ```
 
-After `portfolio-snapshot.py --index <slug> --json` runs, each entry
-in `positions` carries:
+Each entry in `positions` carries:
 
 | Field | Meaning |
 | --- | --- |
@@ -123,11 +123,14 @@ in `positions` carries:
 | `fill_queue_pct` | absolute mid-vs-fill deviation, in `%` |
 | `as_of` | ISO timestamp of the latest fill |
 
-Producers: `scripts/portfolio-snapshot.py` writes the file from
-exchange API + Adjacent price snapshots; `scripts/tracking-index.py`
-reads it and emits `data/tracking/<slug>.json`;
-`scripts/rebalance-index.py` then modifies `size`, `mid_open`,
-`cost_basis`, and `as_of` after each weekday 16:00 ET cycle.
+`scripts/portfolio-snapshot.py` reads `data/positions/<slug>.json`. It
+neither calls an exchange nor writes the file.
+`scripts/tracking-index.py` reads that file and writes `pnl_pct_mid` in
+`data/tracking/<slug>.json` as the per-leg return versus cost basis.
+That field is not tracking error. `scripts/chart-index.py` rebases two
+series to 100 at the timestamp in `data/positions/<slug>.last_fill_ts`.
+It emits CSV columns `ts`, `index`, and `portfolio`, and it does not
+subtract the series. No script computes tracking error yet.
 
 ## Direct index rebalance cron
 
@@ -148,6 +151,9 @@ plugin slash-command equivalent is `/trading/rebalance-index`:
 5. Buy new constituents with positive target weight, sized to fill the
    notional target.
 6. Track-fill reconcile; emit tracking table.
+
+Weekday 1% drift is not tracking error, and it is not the trigger for an
+implied-level index.
 
 The shipped catalog ships with `_schema._placeholders.value: true`, so any
 attempt to place orders before the user has replaced the example tickers
