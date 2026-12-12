@@ -18,7 +18,9 @@ Build a per-index return chart CSV via `scripts/chart-index.py`.
 | `--index <slug>` | index slug (required) |
 | `--output path` | write the CSV to this path |
 
-Both the index series and the portfolio series are rebased to 100 at the
-last fill. Pipe the CSV into `/charts/datawrapper-publish` for an
-Adjacent-branded chart. For live candle charts use the chart-build
-script directly.
+When `data/positions/<slug>.index.level.series.json` exists, that series
+is rebased to 100 at its first point. A portfolio level file is rebased
+at its own first point. Without the published level file, both series
+are rebased to 100 at the last fill. Pipe the CSV into
+`/charts/datawrapper-publish` for an Adjacent-branded chart. For live
+candle charts use the chart-build script directly.

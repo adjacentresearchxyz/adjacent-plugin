@@ -136,13 +136,21 @@ share one `market_id`, the written position omits `sleeve`, `role`,
 `rate_id`, and `weight`.
 `scripts/tracking-index.py` reads that file and writes `pnl_pct_mid` in
 `data/tracking/<slug>.json` as the per-leg return versus cost basis.
-That field is not tracking error. `scripts/chart-index.py` rebases two
-series to 100 at the timestamp in `data/positions/<slug>.last_fill_ts`.
-It emits CSV columns `ts`, `index`, and `portfolio`, and it does not
-subtract the series. Tracking error is the replication level minus the
-published level, in `%`. `scripts/tracking-error.py` copies a raw index
-price series to `data/positions/<slug>.index.level.series.json`. It
-subtracts the replication series in
+That field is not tracking error. `scripts/chart-index.py` rebases
+`data/positions/<slug>.index.level.series.json` to 100 at its first
+point when that file exists. It rebases
+`data/positions/<slug>.portfolio.level.series.json` to 100 at that
+file's first point when the file exists. The portfolio column stays
+blank when the portfolio level file is absent. Without the published
+level file, the script rebases `data/positions/<slug>.index.series.json`
+and `data/positions/<slug>.portfolio.series.json` to 100 at the
+timestamp in `data/positions/<slug>.last_fill_ts`. The CSV columns are
+`ts`, `index`, and `portfolio`. The script does not subtract the series
+and does not write the replication file. Tracking error is the
+replication level minus the published level, in `%`.
+`scripts/tracking-error.py` copies a raw index price series to
+`data/positions/<slug>.index.level.series.json`. It subtracts the
+replication series in
 `data/positions/<slug>.portfolio.level.series.json` only when that file
 exists.
 

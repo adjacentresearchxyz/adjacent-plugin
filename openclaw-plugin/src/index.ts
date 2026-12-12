@@ -748,7 +748,8 @@ export default defineToolPlugin({
       label: "Adjacent Chart CSV",
       description:
         "Build a per-index 24h %-return chart CSV (index vs portfolio, both " +
-        "rebased to 100 at the last fill). Wraps scripts/chart-index.py. " +
+        "rebased to 100 at the first published level point, or at the last fill " +
+        "when that file is absent). Wraps scripts/chart-index.py. " +
         "For live candle charts use adjacent_chart instead.",
       parameters: Type.Object({
         index: Type.String({ description: "Index slug." }),
