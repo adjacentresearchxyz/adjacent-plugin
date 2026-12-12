@@ -37,6 +37,7 @@ BUNDLED_SKILLS: dict[str, str] = {
     "briefings": "briefings/SKILL.md",
     "kalshi-api": "kalshi-api/SKILL.md",
     "kalshi-direct-indexing": "kalshi-direct-indexing/SKILL.md",
+    "public-fcm": "public-fcm/SKILL.md",
     "datawrapper-tables": "datawrapper-tables/SKILL.md",
 }
 

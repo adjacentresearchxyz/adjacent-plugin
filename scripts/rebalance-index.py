@@ -18,6 +18,10 @@ only `kalshi` ships; the rest of the dispatcher is generic. Each
 adapter returns `(results, missing_env_list)` - the missing list is the
 source of truth for env-var probes.
 
+`--fcm` routes that same plan through an FCM (`public`, `ibkr`, `hood`)
+instead of EXCHANGES. That path prints intents and does not post to
+Kalshi.
+
 Fail-closed safety: refuses to place orders unless
 data/adjacent_direct_indices.json has _schema._placeholders.value:
 false. Replace each placeholder via
@@ -43,6 +47,7 @@ import urllib.error
 import urllib.request
 
 from _paths import data_dir
+from fcm import FCMS, route
 
 KALSHI_BASE = os.environ.get("KALSHI_BASE", "https://api.kalshi.com")
 KALSHI_API_KEY = os.environ.get("KALSHI_API_KEY", "")
@@ -162,6 +167,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("--index", required=True, help="catalog index slug")
     p.add_argument("--exchange", default="kalshi", help="exchange adapter name")
+    p.add_argument("--fcm", help="FCM that routes listed contracts: public, ibkr, hood")
     p.add_argument("--plan", help="path to a compact plan JSON")
     p.add_argument("--dry-run", action="store_true", help="print plan, place no orders")
     p.add_argument("--json", action="store_true", help="emit resolved plan as JSON only")
@@ -199,8 +205,57 @@ def catalog_check() -> tuple[bool, str]:
     return not safe, str(p.resolve())
 
 
+def _run_fcm(args: argparse.Namespace) -> int:
+    if args.fcm not in FCMS:
+        raise SystemExit(
+            f"error: unknown --fcm {args.fcm!r}; known: {','.join(sorted(FCMS))}"
+        )
+    placing = not (args.dry_run or args.json)
+    if placing and not args.allow_weekend and is_weekend_utc():
+        raise SystemExit(
+            "refusing: today is a weekend (UTC); pass --allow-weekend to override "
+            "or wait until Monday 16:00 ET"
+        )
+    plan = load_plan(args)
+    if plan.get("index") != args.index:
+        raise SystemExit(
+            f"error: plan index {plan.get('index')!r} does not match --index {args.index!r}"
+        )
+    if not placing:
+        results, _missing = route(args.fcm, plan)
+        json.dump(results, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    refuse, catalog_path = catalog_check()
+    if refuse:
+        raise SystemExit(
+            "refusing: "
+            f"{catalog_path} "
+            "is not confirmed `_schema._placeholders.value == false`. "
+            "Replace each `example:INDEX-*` market_id with one from "
+            "`scripts/portfolio-snapshot.py --index <slug> --json`, then set "
+            "`_schema._placeholders.value` to `false` and re-run."
+        )
+    results, missing = route(args.fcm, plan)
+    if missing:
+        raise SystemExit(
+            f"error: missing fcm env vars for {args.fcm}: {','.join(missing)}"
+        )
+    json.dump(results, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    if results["status"] == "ready":
+        sys.stderr.write(
+            "public routes through MCP; the agent sends these after the user accepts. "
+            "This process must not send them.\n"
+        )
+        return 2
+    return 1
+
+
 def main() -> int:
     args = parse_args()
+    if args.fcm:
+        return _run_fcm(args)
     if args.exchange not in EXCHANGES:
         raise SystemExit(f"error: unknown --exchange {args.exchange!r}; known: {','.join(sorted(EXCHANGES))}")
     placing = not (args.dry_run or args.json)
