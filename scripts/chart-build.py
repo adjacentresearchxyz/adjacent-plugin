@@ -89,24 +89,26 @@ def candles_csv(
 
 def tracking_csv(index: str, output: Path) -> dict:
     positions = data_dir() / "positions"
-    # A clean install has no fills or cached tracking series. Fail before
-    # invoking chart-index.py so the caller gets a useful remedy.
-    required = [
-        positions / f"{index}.last_fill_ts",
-        positions / f"{index}.index.series.json",
-        positions / f"{index}.portfolio.series.json",
-    ]
-    missing = [str(path) for path in required if not path.exists()]
-    if missing:
-        return {
-            "ok": False,
-            "error": (
-                f"tracking data for {index!r} is not installed "
-                f"(missing {', '.join(missing)}). "
-                "Run a portfolio snapshot and populate the index/portfolio "
-                "series, or use the candles source with id=<index>."
-            ),
-        }
+    level = positions / f"{index}.index.level.series.json"
+    if not level.exists():
+        # A clean install has no fills or cached tracking series. Fail before
+        # invoking chart-index.py so the caller gets a useful remedy.
+        required = [
+            positions / f"{index}.last_fill_ts",
+            positions / f"{index}.index.series.json",
+            positions / f"{index}.portfolio.series.json",
+        ]
+        missing = [str(path) for path in required if not path.exists()]
+        if missing:
+            return {
+                "ok": False,
+                "error": (
+                    f"tracking data for {index!r} is not installed "
+                    f"(missing {', '.join(missing)}). "
+                    "Run a portfolio snapshot and populate the index/portfolio "
+                    "series, or use the candles source with id=<index>."
+                ),
+            }
     script = scripts_dir() / "chart-index.py"
     proc = _run([sys.executable, str(script), "--index", index, "--output", str(output)])
     if proc.returncode != 0:

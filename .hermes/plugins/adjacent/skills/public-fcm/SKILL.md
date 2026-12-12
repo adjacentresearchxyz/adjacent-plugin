@@ -17,6 +17,10 @@ Build the book with `index_book` in `scripts/index_book.py`. Pass the index deta
 
 Constituent rows that carry a `market_id` are the book. Otherwise read `implied_sleeves`. MSRY is read from `implied_sleeves`. `constituents.data` being empty is not an empty book.
 
+## Plan
+
+`scripts/plan-index.py` reads a local index detail and an optional rates file, prints the legs, and leaves buys and sells empty. `status` `unsized` means the sizing rule is unset. Do not pass that document to `scripts/rebalance-index.py`. Do not invent contract counts.
+
 Route with `scripts/rebalance-index.py --fcm public`. A real run prints the orders and exits 2. It does not send them.
 
 A ready order is arguments for `buy_event_contract`: `contract_symbol`, `quantity`, and `limit_price`. `quantity` is a string. `contract_symbol` is `KALSHI.<ticker>.Y` or `.N`.
