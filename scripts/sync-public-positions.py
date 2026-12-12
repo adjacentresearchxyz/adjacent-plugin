@@ -521,9 +521,11 @@ def main(argv: list[str] | None = None) -> int:
     if given.is_symlink() or expected.is_symlink() or given.resolve() != expected.resolve():
         print("portfolio payload path is not the positions payload file", file=sys.stderr)
         return 1
-    out = (positions / f"{args.index}.json").resolve()
+    # Do not resolve this path. os.replace replaces a symlink at this
+    # name and leaves the target file alone.
+    out = positions / f"{args.index}.json"
     try:
-        out.relative_to(positions.resolve())
+        out.parent.resolve().relative_to(positions.resolve())
     except ValueError:
         print("bad index slug", file=sys.stderr)
         return 1

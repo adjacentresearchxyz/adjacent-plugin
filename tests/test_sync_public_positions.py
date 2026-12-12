@@ -313,6 +313,37 @@ def test_symlink_payload_is_refused_and_the_outside_file_stays(tmp_path: Path) -
         assert not (tmp_path / "positions" / "msry.json").exists()
 
 
+def test_position_symlink_is_replaced_and_the_target_stays(tmp_path: Path) -> None:
+    positions = tmp_path / "positions"
+    positions.mkdir()
+    target = positions / "example-index.json"
+    original = '{"index":"example-index","positions":[]}'
+    target.write_text(original, encoding="utf-8")
+    link = positions / "msry.json"
+    link.symlink_to(target)
+    outside = tmp_path / "keep.json"
+    outside.write_text("keep", encoding="utf-8")
+    portfolio = _allowed(tmp_path, "msry")
+    _write_portfolio(portfolio, [_event("KALSHI.ONE.Y", "1")])
+    proc = _run(tmp_path, "msry", portfolio, _constituent("kalshi:ONE"))
+    assert proc.returncode == 0
+    assert not link.is_symlink()
+    assert target.read_text(encoding="utf-8") == original
+    assert _position(tmp_path, "msry")["positions"][0]["market_id"] == "kalshi:ONE"
+    assert str(target) not in proc.stdout
+
+    portfolio = _allowed(tmp_path, "msry")
+    _write_portfolio(portfolio, [_event("KALSHI.ONE.Y", "2")])
+    escaped = positions / "msry.json"
+    escaped.unlink()
+    escaped.symlink_to(outside)
+    proc = _run(tmp_path, "msry", portfolio, _constituent("kalshi:ONE"))
+    assert proc.returncode == 0
+    assert outside.read_text(encoding="utf-8") == "keep"
+    assert not escaped.is_symlink()
+    assert _position(tmp_path, "msry")["positions"][0]["size"] == 2
+
+
 def test_snapshot_skips_the_public_portfolio_payload(tmp_path: Path) -> None:
     positions = tmp_path / "positions"
     positions.mkdir()
