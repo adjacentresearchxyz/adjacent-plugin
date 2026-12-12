@@ -17,11 +17,19 @@ Build the book with `index_book` in `scripts/index_book.py`. Pass the index deta
 
 Constituent rows that carry a `market_id` are the book. Otherwise read `implied_sleeves`. MSRY is read from `implied_sleeves`. `constituents.data` being empty is not an empty book.
 
-Route with `scripts/rebalance-index.py --fcm public`. A real run prints the intents and exits 2. It does not send them.
+Route with `scripts/rebalance-index.py --fcm public`. A real run prints the orders and exits 2. It does not send them.
 
-Show the intents. Wait for the user to accept.
+A ready order is arguments for `buy_event_contract`: `contract_symbol`, `quantity`, and `limit_price`. `quantity` is a string. `contract_symbol` is `KALSHI.<ticker>.Y` or `.N`.
 
-Only after the user accepts, call the Public MCP preflight and order tools with the symbol, quantity, and limit.
+Show `orders`. Wait for the user to accept. Then call `buy_event_contract` with those three arguments. Do not send `rejected` rows.
+
+A sell is rejected. The Public MCP buys event contracts and does not sell them. A missing side is rejected.
+
+A `market_id` that does not start with `kalshi:` is rejected. An index slug such as `presr_kalshi` is not a contract.
+
+A `mid` above 1 and at most 100 is a 0-100 quote. 73 becomes a limit of 0.73.
+
+If `index_book` returns `book` `incomplete`, stop. A truncated constituent page is not the book.
 
 Do not call Kalshi's order API for an FCM route.
 

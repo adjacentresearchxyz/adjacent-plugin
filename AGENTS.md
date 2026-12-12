@@ -36,11 +36,18 @@ Kalshi only when `--fcm` is unset. Public, IBKR, and Robinhood are FCMs.
 The names are `public`, `ibkr`, and `hood`. Pass one with `--fcm`. Do not
 add those names to `EXCHANGES`.
 
-Only Public's MCP places event contracts. The server is
-`https://mcp.public.com/mcp`. A real `--fcm public` run prints the intents
-and exits 2. The agent sends those intents after the user accepts. This
-process does not send them. IBKR and Robinhood are closed. The reason is
-`event contracts are not on this MCP`.
+Only Public's MCP places event contracts, and that tool only buys.
+The server is `https://mcp.public.com/mcp`. A ready order is the
+`buy_event_contract` arguments `contract_symbol`, `quantity`, and
+`limit_price`. A real `--fcm public` run prints those orders and exits 2.
+The agent calls the tool after the user accepts. This process does not
+send them. A sell, a missing side, a non-`kalshi:` id, or a quantity
+that rounds to 0 is `rejected`. A `mid` of 0 or below, or above 100,
+is `rejected`. A `mid` above 1 and at most 100 is a 0-100 quote. The
+limit is then clamped to 0.01-0.99.
+IBKR and Robinhood are closed. The reason is
+`event contracts are not on this MCP`. `index_book` returns `incomplete`
+when the constituent page is truncated. That page is not the book.
 
 A plan leg keeps the listing id, for example `kalshi:KXU3-26DEC-T3.9`.
 `scripts/index_book.py` reads the book. Constituent rows that carry a

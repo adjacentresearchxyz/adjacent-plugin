@@ -3,6 +3,7 @@
 A constituent row that carries a market_id is a leg. Those rows win
 even when implied_sleeves is also present. An empty constituents.data
 array is not an empty book when the sleeves resolve to market ids.
+A truncated constituent page is book "incomplete" and has no legs.
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ from typing import Any
 def index_book(detail: dict[str, Any], rates_by_id: dict[str, Any]) -> dict[str, Any]:
     slug = _slug(detail)
     rows = _constituent_rows(detail)
+    if rows == "incomplete":
+        return {"index": slug, "book": "incomplete", "legs": []}
     if rows:
         return {
             "index": slug,
@@ -33,12 +36,17 @@ def _slug(detail: dict[str, Any]) -> str:
     return ""
 
 
-def _constituent_rows(detail: dict[str, Any]) -> list[dict[str, Any]]:
+def _constituent_rows(detail: dict[str, Any]) -> list[dict[str, Any]] | str:
     raw = detail.get("constituents")
     if isinstance(raw, dict):
         rows = raw.get("data")
         if rows is None:
             rows = []
+        meta = raw.get("meta") if isinstance(raw.get("meta"), dict) else {}
+        total = meta.get("total")
+        short = isinstance(total, int) and isinstance(rows, list) and total > len(rows)
+        if raw.get("truncated") is True or short:
+            return "incomplete"
     elif isinstance(raw, list):
         rows = raw
     else:
@@ -51,9 +59,11 @@ def _constituent_rows(detail: dict[str, Any]) -> list[dict[str, Any]]:
 def _constituent_leg(row: dict[str, Any]) -> dict[str, Any]:
     weight = row.get("weight", row.get("target_weight"))
     side = row.get("side") or "yes"
+    market_id = str(row["market_id"])
+    exchange = market_id.split(":", 1)[0] if ":" in market_id else None
     return {
-        "market_id": row["market_id"],
-        "exchange": "kalshi",
+        "market_id": market_id,
+        "exchange": exchange,
         "side": side,
         "sleeve": row.get("sleeve"),
         "role": "constituent",
@@ -83,10 +93,15 @@ def _sleeve_legs(sleeves: Any, rates_by_id: dict[str, Any]) -> list[dict[str, An
                 market_id = source.get("market_id")
                 if not market_id:
                     continue
+                exchange = (
+                    market_id.split(":", 1)[0]
+                    if isinstance(market_id, str) and ":" in market_id
+                    else None
+                )
                 legs.append(
                     {
                         "market_id": market_id,
-                        "exchange": "kalshi",
+                        "exchange": exchange,
                         "side": "yes",
                         "sleeve": name,
                         "role": role,
