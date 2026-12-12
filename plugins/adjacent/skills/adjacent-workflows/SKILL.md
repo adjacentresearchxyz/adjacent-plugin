@@ -1,7 +1,7 @@
 ---
 name: adjacent-workflows
-description: Use when routing an Adjacent request to a brief, movers scan, chart, Q&A, portfolio snapshot, or rebalance and the matching command is not already loaded.
-version: 1.0.0
+description: Use when routing an Adjacent request to a brief, movers scan, chart, Q&A, portfolio snapshot, rebalance, or a Public FCM route and the matching command is not already loaded.
+version: 1.1.0
 category: productivity
 ---
 
@@ -43,9 +43,11 @@ the full conversation. Each specialist loads its own skill.
 - Chart output: write PNGs under `$ADJACENT_STATE_DIR/charts` when set,
   else a temp dir. Prefer Datawrapper when `DATAWRAPPER_API_KEY` is set;
   otherwise the branded Seaborn fallback.
-- Trading is fail-closed: rebalance only runs against a catalog whose
-  `_schema._placeholders.value` is `false`, weekdays only unless
-  `--allow-weekend`, and never places orders without an exchange key.
+- Trading is fail-closed. A placing run needs `_schema._placeholders.value`
+  false. Weekdays only unless `--allow-weekend`. An FCM route prints
+  orders and exits 2 when `catalog_check` passes and status is `ready`.
+  It does not send them and does not need an exchange key. `--dry-run`
+  and `--json` skip `catalog_check`.
 
 ## Routing table (intent -> load this)
 
@@ -66,7 +68,7 @@ the full conversation. Each specialist loads its own skill.
 | Answer a docs question | `/data/docs-ask` | adjacent-data-surfaces | - |
 | Make a chart | `/charts/datawrapper-publish` | adjacent-chart-style, datawrapper-tables | - |
 | Portfolio snapshot | `/trading/portfolio-snapshot` | adjacent-direct-index | - |
-| Rebalance an index | `/trading/rebalance-index` | adjacent-direct-index, kalshi-direct-indexing, kalshi-api | - |
+| Rebalance an index | `/trading/rebalance-index` | adjacent-direct-index, public-fcm, kalshi-direct-indexing, kalshi-api | - |
 
 ## The daily loop
 
@@ -85,8 +87,10 @@ When asked to run the daily workflow:
 
 ## Limits
 
-- No order placement without an explicit, non-dry-run instruction and a
-  configured exchange key.
+- No order placement without an explicit, non-dry-run instruction.
+  A Kalshi post still needs the exchange key. A Public route prints
+  `buy_event_contract` arguments and exits 2. The agent sends them only
+  after the user accepts.
 - No publishing or tweeting unless the user asks; the brief prints to
   stdout and the host decides where it lands.
 - No secret ever printed; the `secret-redactor` hook enforces this.
