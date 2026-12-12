@@ -65,6 +65,7 @@ EXPECTED_SKILLS = [
     "datawrapper-tables",
     "kalshi-api",
     "kalshi-direct-indexing",
+    "kalshi-mcp",
     "public-fcm",
     "using-adjacent",
 ]

@@ -1,7 +1,7 @@
 ---
 name: adjacent-workflows
-description: Use when routing an Adjacent request to a brief, movers scan, chart, Q&A, portfolio snapshot, rebalance, or a Public FCM route and the matching command is not already loaded.
-version: 1.1.0
+description: Use when routing an Adjacent request to a brief, movers scan, chart, Q&A, portfolio snapshot, rebalance, a Public FCM route, or Kalshi's hosted MCP, and the matching command is not already loaded.
+version: 1.1.1
 category: productivity
 ---
 
@@ -69,6 +69,7 @@ the full conversation. Each specialist loads its own skill.
 | Make a chart | `/charts/datawrapper-publish` | adjacent-chart-style, datawrapper-tables | - |
 | Portfolio snapshot | `/trading/portfolio-snapshot` | adjacent-direct-index | - |
 | Rebalance an index | `/trading/rebalance-index` | adjacent-direct-index, public-fcm, kalshi-direct-indexing, kalshi-api | - |
+| Hand the user a Kalshi market link | - | kalshi-mcp | - |
 
 ## The daily loop
 
@@ -90,7 +91,8 @@ When asked to run the daily workflow:
 - No order placement without an explicit, non-dry-run instruction.
   A Kalshi post still needs the exchange key. A Public route prints
   `buy_event_contract` arguments and exits 2. The agent sends them only
-  after the user accepts.
+  after the user accepts. A hosted Kalshi MCP handoff loads `kalshi-mcp`
+  and does not place.
 - No publishing or tweeting unless the user asks; the brief prints to
   stdout and the host decides where it lands.
 - No secret ever printed; the `secret-redactor` hook enforces this.

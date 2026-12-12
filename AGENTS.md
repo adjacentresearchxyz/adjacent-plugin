@@ -36,7 +36,10 @@ The names are `public`, `ibkr`, and `hood`. Pass one with `--fcm`. Do not
 add those names to `EXCHANGES`.
 
 Only Public's MCP places event contracts, and that tool only buys.
-The server is `https://mcp.public.com/mcp`. A ready order is the
+Kalshi's hosted MCP does not place or cancel orders. The server is
+`https://api.elections.kalshi.com/mcp`. Load `kalshi-mcp`. It is not an
+FCM. A Kalshi API key is not that connector's credential.
+Public's server is `https://mcp.public.com/mcp`. A ready order is the
 `buy_event_contract` arguments `contract_symbol`, `quantity`, and
 `limit_price`. A placing `--fcm public` run prints those arguments and
 exits 2 only when `catalog_check` passes and `status` is `ready`.
